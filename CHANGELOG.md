@@ -2,7 +2,7 @@
 
 All notable Media Engine changes are documented here.
 
-## Unreleased
+## 0.6.0 - 2026-12-11
 
 ### Removed
 
