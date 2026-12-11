@@ -170,3 +170,33 @@ def test_provider_usage_is_captured_before_later_stage_outcome() -> None:
     assert events[0].usage == {"cost_in_usd_ticks": 123}
     assert events[0].outcome == "stage_failed"
     assert events[0].latency_ms >= 0
+
+
+def test_derive_usage_cost_unifies_ticks_and_duration_estimates() -> None:
+    from decimal import Decimal
+
+    from app.services.workers import derive_usage_cost
+
+    # xAI Responses usage reports cost as USD ticks; the persisted estimate
+    # must reflect them so dashboard totals do not under-report.
+    ticks, estimated = derive_usage_cost({"cost_in_usd_ticks": 176_860_000})
+    assert ticks == 176_860_000
+    assert estimated == Decimal("0.017686")
+
+    # The xAI STT provider reports a duration-based estimate instead.
+    ticks, estimated = derive_usage_cost({"estimated_cost_usd": 0.000253})
+    assert ticks is None
+    assert estimated == Decimal("0.000253")
+
+    # An explicit estimate always wins over ticks.
+    ticks, estimated = derive_usage_cost({"cost_in_usd_ticks": 100, "estimated_cost_usd": 0.5})
+    assert ticks == 100
+    assert estimated == Decimal("0.5")
+
+    # Providers that report no cost (for example OpenAI) stay null.
+    assert derive_usage_cost({"input_tokens": 10, "output_tokens": 5}) == (None, None)
+
+    # Malformed estimates fall back to ticks instead of dropping the cost.
+    ticks, estimated = derive_usage_cost({"cost_in_usd_ticks": 50, "estimated_cost_usd": "not-a-number"})
+    assert ticks == 50
+    assert estimated == Decimal("5E-9")

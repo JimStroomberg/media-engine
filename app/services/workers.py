@@ -90,6 +90,31 @@ def capabilities_satisfy(actual: dict[str, Any], required: dict[str, Any]) -> bo
     return True
 
 
+USD_TICKS_PER_USD = Decimal(10_000_000_000)
+
+
+def derive_usage_cost(usage: dict[str, Any]) -> tuple[int | None, Decimal | None]:
+    """Derive the persisted cost columns from one provider usage payload.
+
+    xAI reports Responses-stage cost as USD ticks, while the xAI speech-to-text
+    provider reports a duration-based estimate and OpenAI reports neither.
+    Unifying the two reported formats in ``estimated_cost_usd`` keeps dashboard
+    and per-job cost totals from under-reporting xAI Responses usage.
+    """
+
+    cost_ticks = usage.get("cost_in_usd_ticks")
+    if not isinstance(cost_ticks, int):
+        cost_ticks = None
+    estimated_cost = usage.get("estimated_cost_usd")
+    try:
+        estimated_cost = Decimal(str(estimated_cost)) if estimated_cost is not None else None
+    except (InvalidOperation, ValueError):
+        estimated_cost = None
+    if estimated_cost is None and cost_ticks is not None:
+        estimated_cost = Decimal(cost_ticks) / USD_TICKS_PER_USD
+    return cost_ticks, estimated_cost
+
+
 class WorkerService:
     def __init__(self, settings: Settings, store: S3Store) -> None:
         self.settings = settings
@@ -557,14 +582,7 @@ class WorkerService:
             )
         }
         for event in events:
-            cost_ticks = event.usage.get("cost_in_usd_ticks")
-            if not isinstance(cost_ticks, int):
-                cost_ticks = None
-            estimated_cost = event.usage.get("estimated_cost_usd")
-            try:
-                estimated_cost = Decimal(str(estimated_cost)) if estimated_cost is not None else None
-            except (InvalidOperation, ValueError):
-                estimated_cost = None
+            cost_ticks, estimated_cost = derive_usage_cost(event.usage)
             session.add(
                 AIUsageEvent(
                     id=event.event_id,

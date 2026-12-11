@@ -2,6 +2,15 @@
 
 All notable Media Engine changes are documented here.
 
+## 0.6.1 - 2026-12-11
+
+### Fixed
+
+- Persisted provider usage now derives `estimated_cost_usd` from xAI's
+  `cost_in_usd_ticks` when no explicit estimate is present, so dashboard cost
+  totals and per-job AI cost no longer under-report xAI Responses stages.
+  Existing events can be backfilled from the stored usage payload.
+
 ## 0.6.0 - 2026-12-11
 
 ### Removed
