@@ -18,6 +18,10 @@ All notable Media Engine changes are documented here.
 - `scripts/test_transcode.sh` now performs an authenticated v2 asset, job, polling, artifact, and optional download flow.
 - SQLAlchemy's async extra is now explicit so Alembic migrations work consistently on Apple Silicon development hosts
   as well as Linux deployments.
+- Refreshed the dependency baseline: OpenAI SDK 3 (HTTPX2-based client), cryptography 51, SQLAlchemy 2.1, Alembic 1.20,
+  FastAPI 0.167, httpx 0.29, uvicorn 0.56, pydantic 2.14, pydantic-settings 2.16, asyncpg 0.32, boto3 1.44, and current
+  dev tooling (pytest 9.2, pytest-asyncio 1.5, ruff 0.17).
+- Set the pytest-asyncio default fixture loop scope explicitly and modernized the remaining `Optional[...]` annotations.
 
 ## 0.5.0 - 2026-08-06
 

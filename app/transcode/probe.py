@@ -4,7 +4,6 @@ import json
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from ..config import get_settings
 
@@ -12,19 +11,19 @@ from ..config import get_settings
 @dataclass(frozen=True)
 class MediaStreamInfo:
     codec_type: str
-    codec_name: Optional[str]
-    width: Optional[int] = None
-    height: Optional[int] = None
-    bit_rate: Optional[int] = None
+    codec_name: str | None
+    width: int | None = None
+    height: int | None = None
+    bit_rate: int | None = None
 
 
 @dataclass(frozen=True)
 class MediaInfo:
-    container: Optional[str]
-    bit_rate: Optional[int]
-    duration: Optional[float]
-    video: Optional[MediaStreamInfo]
-    audio: Optional[MediaStreamInfo]
+    container: str | None
+    bit_rate: int | None
+    duration: float | None
+    video: MediaStreamInfo | None
+    audio: MediaStreamInfo | None
 
 
 class ProbeError(RuntimeError):
