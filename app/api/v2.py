@@ -517,7 +517,6 @@ async def create_job(
             pipeline=pipeline,
             options=options,
             client_job_id=payload.client_job_id,
-            callback_url=None,
             webhook_endpoint_id=webhook_endpoint_id,
             idempotency_key=idempotency_key,
         )

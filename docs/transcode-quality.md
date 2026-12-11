@@ -93,9 +93,6 @@ Omitting `pipeline_version` selects the latest version. Omitting `quality_profil
 Changing any normalized option produces a different deterministic run identity, so compact, balanced, and high outputs
 cannot collide in the reusable cache.
 
-The temporary multipart `/jobs` endpoint accepts the same `quality`, `codec`, and `quality_profile` values. New clients
-should use platform v2.
-
 ## Hardware verification
 
 The profile set was verified on 2026-08-06 with isolated, warmed RK1 and Jetson Xavier NX 16 GB workers. Three

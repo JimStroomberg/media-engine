@@ -4,6 +4,21 @@ All notable Media Engine changes are documented here.
 
 ## Unreleased
 
+### Removed
+
+- Removed the unversioned, in-memory `/jobs` API, its direct callback dispatcher, local retention queue, and obsolete
+  monolithic CPU/RK1 Compose examples. All media processing now goes through versioned `/v2` assets, jobs, and workers.
+- Removed the superseded `job_requests.callback_url` database field; registered signed webhook endpoints remain the
+  optional notification contract.
+
+### Changed
+
+- The API process now validates only control-plane dependencies and no longer creates a transcoder or runs FFmpeg
+  self-tests. Worker processes retain media-toolchain and accelerator self-tests before registering.
+- `scripts/test_transcode.sh` now performs an authenticated v2 asset, job, polling, artifact, and optional download flow.
+- SQLAlchemy's async extra is now explicit so Alembic migrations work consistently on Apple Silicon development hosts
+  as well as Linux deployments.
+
 ## 0.5.0 - 2026-08-06
 
 ### Added

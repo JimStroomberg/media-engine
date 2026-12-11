@@ -17,12 +17,12 @@ Worker services:
 
 - `worker-cpu`: portable FFmpeg baseline;
 - `worker-rk1`: Rockchip RKMPP acceleration;
-- `worker-nvidia`: planned NVENC, NVDEC, and GPU analysis support.
+- `worker-jetson`: NVIDIA NVDEC/NVENC and VIC acceleration on Jetson Xavier NX.
 
 The default Compose deployment includes `worker-cpu`, which executes transcode, media preparation, OCR, and optionally
-OpenAI- or xAI-backed stages through leases. The API container still includes FFmpeg only for the temporary legacy
-`/jobs` surface and startup test; it is not used to execute `/v2/jobs`. That in-process path is scheduled for removal
-after the controlled whY-Tee-WebDL migration.
+OpenAI- or xAI-backed stages through leases. The API process never invokes FFmpeg or executes pipeline work. Worker
+processes alone run media-toolchain and accelerator self-tests before registering. The generic container image is shared
+between control-plane and CPU-worker roles for packaging simplicity, but their runtime responsibilities remain separate.
 
 The dashboard is a static, same-origin application served by the API at `/admin`. It has no separate JavaScript runtime
 or frontend service and keeps no administrator password in browser storage. A successful login creates a short-lived,
@@ -33,7 +33,10 @@ automation may continue to use HTTP Basic authentication against `/v2/admin`.
 
 ## Pre-stable design freedom
 
-Media Engine currently has no external production consumers, so v2 development optimizes for a clean long-term public design rather than legacy compatibility. Breaking changes are allowed until v2 is explicitly declared stable. Existing production deployments should tag their last known-working release and migrate deliberately. See [development-policy.md](development-policy.md) for the compatibility threshold and current-version rules.
+Media Engine has first-party production consumers but no third-party stability commitment yet, so pre-stable development
+still optimizes for a clean long-term public design. Breaking changes are allowed until v2 is explicitly declared stable;
+first-party clients must be migrated deliberately before each removal. See
+[development-policy.md](development-policy.md) for the compatibility threshold and current-version rules.
 
 ## Durable data and media
 

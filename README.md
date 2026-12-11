@@ -2,10 +2,9 @@
 
 Media Engine is a product-neutral backend for durable media processing. Products such as [whY-Tee-WebDL](https://github.com/JimStroomberg/whY-Tee-WebDL) submit media; Media Engine owns content identity, S3 storage, reusable processing runs, retention, and hardware-aware execution.
 
-The repository currently exposes two surfaces:
-
-- **Platform v2** — PostgreSQL, S3-compatible storage, exact-byte deduplication, reusable multi-stage pipeline runs, leased workers, explicit expiry, signed artifacts, and AI-ready media-understanding pipelines.
-- **Temporary legacy transcoder** — the existing in-process `/jobs` queue remains only to support controlled product migration. It may change or be removed before v2 is declared stable.
+The repository exposes one versioned platform API backed by PostgreSQL, S3-compatible storage, exact-byte deduplication,
+reusable multi-stage pipeline runs, leased workers, explicit expiry, signed artifacts, and AI-ready media-understanding
+pipelines.
 
 The locked design and delivery sequence live in [docs/architecture-v2.md](docs/architecture-v2.md) and [ROADMAP.md](ROADMAP.md).
 Release notes are in [CHANGELOG.md](CHANGELOG.md), and the pre-stable compatibility and current-version rules are defined
@@ -46,9 +45,8 @@ The control plane and generic worker build on Ubuntu 26.04 LTS. The default Comp
   compression; CPU, RKMPP, and NVIDIA workers map those requests to one documented constrained-VBR envelope.
 - **Smart defaults** – omit quality/codec to let the service choose the closest preset based on the source; if you request a higher preset than the input can support, it automatically downgrades to the best fit.
 - **Audio-only path** – send `quality=audio_only` to extract AAC audio without video; this always runs on the CPU and returns an `.m4a`.
-- **Single active job** – an asyncio worker guarantees only one transcode at a time; additional requests queue automatically.
 - **Status + webhooks** – poll v2 job status at any time and optionally select a registered signed endpoint for terminal notifications.
-- **Boot self-test** – confirms the media toolchain and performs a tiny encode; hardware profiles additionally require
+- **Worker boot self-test** – confirms the media toolchain and performs a tiny encode; hardware profiles additionally require
   and exercise their actual accelerator before registering online.
 - **Hardware-ready** – workers advertise only the encoders, decoders, transforms, and accelerator devices detected at
   runtime, so the dashboard reflects what each node can really execute.
@@ -81,44 +79,14 @@ The control plane and generic worker build on Ubuntu 26.04 LTS. The default Comp
 | `/v2/admin/clients/{id}/webhook-endpoints` | GET/POST | List or register client webhook destinations |
 | `/v2/admin/webhook-events` | GET | Inspect durable delivery state and attempt history |
 | `/v2/admin/usage` | GET | Inspect per-attempt provider usage and cost |
-| `/jobs` | POST (multipart) | Upload a video and enqueue a transcode job |
-| `/jobs` | GET | List known jobs (in-memory) |
-| `/jobs/{id}` | GET | Inspect a single job |
-| `/jobs/{id}/download` | GET | Retrieve the resulting MP4 once finished |
-| `/jobs/{id}` | DELETE | Attempt to cancel a queued/processing job |
 
-### Submit a job
-```bash
-curl -X POST \
-  -F "file=@sample.mp4" \
-  -F "quality=auto" \
-  -F "codec=auto" \
-  -F "quality_profile=balanced" \
-  -F "callback_url=https://example.com/webhook" \
-  http://localhost:8080/jobs
-```
-Fields:
-- `quality` – `auto` (default), `uhd_2160p`, `qhd_1440p`, `fhd_1080p`, `hd_720p`, `sd_480p`, `low_360p`, or `audio_only`. When a higher preset is requested than the source resolution supports, the engine transparently downgrades to the best matching profile (logged in the job history).
-- `codec` – `auto` (default), `h264`, or `h265`.
-- `quality_profile` – `compact`, `balanced` (default), or `high`; controls compression separately from resolution.
-- `callback_url` – optional HTTPS endpoint receiving `{ job_id, status, output_path, message }`.
-
-### Poll job status
-```bash
-curl http://localhost:8080/jobs/<job-id>
-```
-When `status` becomes `completed`, download the file:
-```bash
-curl -L -o output.mp4 http://localhost:8080/jobs/<job-id>/download
-```
-Audio-only jobs will download as `.m4a`.
-
-## Startup self-test
-With `MEDIA_ENGINE_SELF_TEST_ON_STARTUP=true` (default) the container will:
+## Worker startup self-test
+With `MEDIA_ENGINE_SELF_TEST_ON_STARTUP=true` (default), each worker will:
 1. Ensure `ffmpeg` and `ffprobe` exist in `$PATH`.
 2. Run a miniature test pattern encode with `ffmpeg` to verify the toolchain.
 
-Any failure aborts startup so your orchestrator (Docker, Kubernetes, etc.) can restart the container.
+Any failure prevents that worker from registering, so an unhealthy accelerator cannot claim work. The control plane
+validates PostgreSQL, S3, and its required credentials independently.
 
 ## Configuration
 Environment variables (prefixed with `MEDIA_ENGINE_`):
@@ -126,15 +94,11 @@ Environment variables (prefixed with `MEDIA_ENGINE_`):
 | Variable | Default | Description |
 | --- | --- | --- |
 | `MEDIA_ENGINE_APP_NAME` | `media-engine` | Logical application name |
-| `MEDIA_ENGINE_INPUT_DIR` | `/data/input` | Upload storage (persist between runs via volume) |
-| `MEDIA_ENGINE_WORK_DIR` | `/data/work` | Scratch space for active jobs |
-| `MEDIA_ENGINE_OUTPUT_DIR` | `/data/output` | Completed artifacts |
-| `MEDIA_ENGINE_SELF_TEST_ON_STARTUP` | `true` | Toggle the boot self-test |
-| `MEDIA_ENGINE_MAX_QUEUE_SIZE` | `50` | Maximum queued jobs |
+| `MEDIA_ENGINE_WORK_DIR` | `/data/work` | Worker-local transcode scratch space |
+| `MEDIA_ENGINE_OUTPUT_DIR` | `/data/output` | Worker-local staging path for completed output |
+| `MEDIA_ENGINE_TEMP_DIR` | `/tmp/media-engine` | Process-local upload, probe, and stage scratch space |
+| `MEDIA_ENGINE_SELF_TEST_ON_STARTUP` | `true` | Toggle the worker media-toolchain self-test |
 | `MEDIA_ENGINE_MAX_UPLOAD_BYTES` | unset | Optional hard upload-size limit; requests above this return HTTP 413 |
-| `MEDIA_ENGINE_JOB_RETENTION_MINUTES` | `120` | Minutes to keep completed job metadata and files |
-| `MEDIA_ENGINE_CALLBACK_TIMEOUT_SECONDS` | `10` | Timeout per temporary legacy `/jobs` callback attempt |
-| `MEDIA_ENGINE_CALLBACK_MAX_ATTEMPTS` | `3` | Temporary legacy `/jobs` callback retries |
 | `MEDIA_ENGINE_ALLOW_CPU_FALLBACK` | `true` | Permit CPU video fallback when hardware encoding fails (hardware Compose profiles set `false`) |
 | `MEDIA_ENGINE_REQUIRE_RK_ACCEL` | `false` | Fail startup when RKMPP hardware acceleration is expected but missing |
 | `MEDIA_ENGINE_REQUIRE_JETSON_ACCEL` | `false` | Fail startup unless the Jetson GStreamer plugins, devices, and encode/decode probe succeed |
@@ -149,7 +113,7 @@ Environment variables (prefixed with `MEDIA_ENGINE_`):
 | `MEDIA_ENGINE_S3_SECRET_ACCESS_KEY` | AWS provider chain | S3 secret key for custom endpoints |
 | `MEDIA_ENGINE_S3_BUCKET` | unset | Durable media bucket; required for platform v2 |
 | `MEDIA_ENGINE_S3_REGION` | `us-east-1` | S3 bucket region |
-| `MEDIA_ENGINE_S3_FORCE_PATH_STYLE` | `false` | Enable path-style requests for MinIO-compatible endpoints |
+| `MEDIA_ENGINE_S3_FORCE_PATH_STYLE` | `true` | Enable path-style requests for MinIO-compatible endpoints |
 | `MEDIA_ENGINE_ASSET_RETENTION_HOURS` | `24` | Default lifetime of uploaded media |
 | `MEDIA_ENGINE_PIPELINE_RETENTION_HOURS` | `24` | Default lifetime of reusable pipeline runs and artifacts |
 | `MEDIA_ENGINE_ARTIFACT_URL_EXPIRY_SECONDS` | `900` | Lifetime of signed artifact download URLs |
@@ -173,7 +137,7 @@ Environment variables (prefixed with `MEDIA_ENGINE_`):
 | `MEDIA_ENGINE_WORKER_LEASE_SECONDS` | `90` | Time a worker owns a stage without a heartbeat |
 | `MEDIA_ENGINE_WORKER_HEARTBEAT_SECONDS` | `20` | Worker heartbeat interval during processing |
 | `MEDIA_ENGINE_WORKER_POLL_SECONDS` | `2` | Worker delay between empty stage-claim attempts |
-| `MEDIA_ENGINE_TRANSCODE_REQUIRED_BACKEND` | unset | Restrict new transcode stages to `cpu`, `rkmpp`, or a future backend |
+| `MEDIA_ENGINE_TRANSCODE_REQUIRED_BACKEND` | unset | Restrict new transcode stages to a backend such as `cpu`, `rkmpp`, or `nvv4l2` |
 | `OPENAI_API_KEY` | unset | Optional startup import into encrypted provider configuration; may be removed after import |
 | `MEDIA_ENGINE_OPENAI_TIMEOUT_SECONDS` | `600` | Timeout for one OpenAI request |
 | `MEDIA_ENGINE_OPENAI_MAX_RETRIES` | `2` | SDK retries for transient OpenAI failures |
@@ -256,26 +220,6 @@ provider/model defaults appear in `effective_options`, while each selectable sta
 
 The platform contract is documented in [docs/api-v2.md](docs/api-v2.md), and storage/cache semantics in [docs/artifact-and-cache.md](docs/artifact-and-cache.md).
 
-## Run the temporary legacy transcoder
-
-1. Install Docker Engine 24+.
-2. Clone this repository.
-3. Build or pull the generic image (`jimstro/media-engine:latest`), then run:
-   ```bash
-   docker compose -f docker-compose.cpu.yml up -d
-   ```
-   _or_ run directly:
-   ```bash
-   docker build -t media-engine:dev .
-   docker run --rm -it \
-     -p 8080:8080 \
-     -v $(pwd)/data:/data \
-     media-engine:dev
-   ```
-4. Exercise the API using the curl examples above (or the smoke-test script below).
-
-> **Migration note:** `/jobs` still stores its inputs and outputs under `/data`, but it is not part of the future stable contract. Tag a known-working legacy release before migrating a production client. Platform v2 only uses local disk as upload scratch; S3 is its durable media store.
-
 ## Rockchip RK1 acceleration (optional)
 
 For an all-in-one RK1 deployment, layer the local RK1 worker definition over the default deployment:
@@ -303,8 +247,10 @@ Current quality behavior is shared with the CPU and NVIDIA backends rather than 
 
 If you deploy on an RK1 (RK3588) host and want hardware decode/encode, install the Rockchip multimedia ffmpeg build inside the container and enable the RKMPP startup guard.
 
-1. **Expose devices and libraries** – use `docker-compose.rockchip.yml` (ships with the repo) or mirror its device/volume mounts on your orchestrator.
-2. **Install the RK multimedia ffmpeg** – the `rk1-latest` image already includes the Rockchip multimedia ffmpeg build. If you derive your own image, run `./scripts/install_ffmpeg_rk1.sh` inside the container to install it manually.
+1. **Expose devices and libraries** – use `compose.local-rk1.yaml` with the main stack, or `compose.worker-rk1.yaml`
+   for a standalone node.
+2. **Install the RK multimedia ffmpeg** – the `rk1-latest` image already includes the Rockchip multimedia ffmpeg build.
+   Custom images must provide equivalent RKMPP/RGA-enabled binaries and userspace libraries.
 3. **Enable the startup guard** – set `MEDIA_ENGINE_REQUIRE_RK_ACCEL=true` (and optionally point `MEDIA_ENGINE_FFMPEG_COMMAND` to the hardware-enabled binary). Consider `MEDIA_ENGINE_ALLOW_CPU_FALLBACK=false` if you want hardware failures to abort instead of silently falling back to software. The self-test will fail if RKMPP decoders are missing so you catch misconfiguration early.
 
 The default image continues to work on generic CPUs without this setup; the guard only triggers when you opt in via the environment variable.
@@ -362,13 +308,16 @@ worker-only NGINX, token rotation, draining, upgrades, custom hardware flavours,
 ## Smoke test script
 Run `scripts/test_transcode.sh` to submit a file against a running instance and watch it progress through the queue. Minimum example:
 ```bash
+export MEDIA_ENGINE_API_KEY='<scoped-client-key>'
 ./scripts/test_transcode.sh \
   --input sample.webm \
   --media-engine http://localhost:8080 \
   --download
 ```
 Adjust `--quality`, `--codec`, `--quality-profile`, or `--poll-interval` to exercise the documented output profiles. The
-script polls `/jobs/{id}` until the job settles and optionally downloads the finished artifact into the current directory.
+script uploads through `/v2/assets`, submits transcode pipeline version 2 through `/v2/jobs`, polls durable status, and
+optionally downloads the signed `transcoded_media` artifact. Use `--pipeline-version 1` to verify an older versioned
+pipeline consumer such as the current whY-Tee integration.
 
 ## Docker Compose examples
 - **Platform deployment**: `compose.yaml` – PostgreSQL, MinIO, migrations, API, scheduler, and CPU worker.
@@ -377,12 +326,10 @@ script polls `/jobs/{id}` until the job settles and optionally downloads the fin
 - **Standalone CPU worker node**: `compose.worker.yaml` with `.env.worker`.
 - **Standalone RK1 worker node**: `compose.worker-rk1.yaml` with `.env.worker`.
 - **Standalone Jetson Xavier NX worker node**: `compose.worker-jetson-xavier-nx.yaml` with `.env.worker`.
-- **Generic CPU**: `docker-compose.cpu.yml` – simple volume/port mapping.
-- **Rockchip RK1**: `docker-compose.rockchip.yml` – includes device pass-through and enables RKMPP checks.
 
 Run e.g.
 ```bash
-docker compose -f docker-compose.cpu.yml up -d
+docker compose --env-file .env.local -f compose.yaml up -d
 ```
 
 ## Building + pushing images
@@ -401,4 +348,4 @@ Environment knobs:
 
 The durable worker graph, scoped public API authentication, encrypted provider control plane, signed completion webhooks,
 management dashboard, and first media-understanding pipelines are implemented. Next priorities are client limits, the
-whY-Tee-WebDL v2 migration, semantic timestamp search, and more hardware backends.
+semantic timestamp search, comparable-run views, and more hardware backends.

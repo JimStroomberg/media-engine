@@ -18,7 +18,6 @@ services:
       MEDIA_ENGINE_SELF_TEST_ON_STARTUP: "true"
       MEDIA_ENGINE_REQUIRE_RK_ACCEL: "true"
       MEDIA_ENGINE_ALLOW_CPU_FALLBACK: "false"
-      MEDIA_ENGINE_INPUT_DIR: /worker/input
       MEDIA_ENGINE_WORK_DIR: /worker/work
       MEDIA_ENGINE_OUTPUT_DIR: /worker/output
       MEDIA_ENGINE_TEMP_DIR: /worker/temp

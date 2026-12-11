@@ -237,7 +237,6 @@ class JobRequest(Base):
     )
     client_job_id: Mapped[str | None] = mapped_column(String(255), index=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(255))
-    callback_url: Mapped[str | None] = mapped_column(Text)
     webhook_endpoint_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("webhook_endpoints.id", ondelete="SET NULL"), index=True
     )

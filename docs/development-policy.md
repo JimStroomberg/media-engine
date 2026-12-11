@@ -1,12 +1,15 @@
 # Pre-v2 development and compatibility policy
 
-Status: accepted while Media Engine has no external production consumers.
+Status: accepted while Media Engine has no third-party stability commitment. First-party consumers must be checked and
+migrated before an incompatible removal.
 
 ## Compatibility boundary
 
 The current mainline is a pre-stable v2 development line. API shapes, database schemas, pipeline contracts, deployment files, and internal module boundaries may change incompatibly when that produces a simpler and stronger v2 design.
 
-The legacy `/jobs` API is temporary migration scaffolding, not a compatibility promise. Before migrating an existing deployment, tag its last known working release. Products such as whY-Tee-WebDL should then move deliberately to documented v2 contracts. Remove the legacy implementation once the required migration contract is verified; do not preserve duplicate execution paths without a current consumer.
+The unversioned `/jobs` API was removed after whY-Tee-WebDL migrated to the documented v2 asset, job, and artifact
+contracts. Release `v0.5.0` remains the last recovery point containing that path. New integrations must use `/v2`; a
+pipeline version such as `transcode` version 1 is still a supported, discoverable contract inside the v2 platform API.
 
 Breaking database changes must still be represented by migrations so clean installations and development upgrades remain reproducible. Destructive data migration is acceptable before v2 stability when the change and recovery expectations are documented.
 

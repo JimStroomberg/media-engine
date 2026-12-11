@@ -58,7 +58,6 @@ class JobService:
         pipeline: PipelineDefinition,
         options: dict[str, Any],
         client_job_id: str | None,
-        callback_url: str | None,
         webhook_endpoint_id: uuid.UUID | None,
         idempotency_key: str | None,
     ) -> JobSubmissionResult:
@@ -152,7 +151,6 @@ class JobService:
             "asset_id": asset_id,
             "client_job_id": client_job_id,
             "idempotency_key": idempotency_key,
-            "callback_url": callback_url,
             "webhook_endpoint_id": webhook_endpoint_id,
             "status": request_status,
             "cache_hit": cache_hit,

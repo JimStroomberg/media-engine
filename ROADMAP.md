@@ -3,10 +3,10 @@
 ## Phase 0: establish the v2 migration boundary
 
 - [x] Record that pre-stable v2 may make breaking API, schema, and deployment changes.
-- [ ] Tag the last known-working legacy release before migrating an existing production deployment.
-- [ ] Add an end-to-end whY-Tee-WebDL to v2 contract test.
-- [ ] Migrate whY-Tee-WebDL to documented v2 asset, job, and artifact endpoints.
-- [ ] Remove the in-process `/jobs` implementation and legacy local-media execution path after that migration.
+- [x] Tag the last known-working release containing the unversioned API (`v0.5.0`).
+- [x] Add an end-to-end whY-Tee-WebDL to v2 contract test.
+- [x] Migrate whY-Tee-WebDL to documented v2 asset, job, and artifact endpoints.
+- [x] Remove the in-process `/jobs` implementation and legacy local-media execution path after that migration.
 - [x] Add scoped public API authentication and client ownership.
 - [ ] Add standardized errors and request correlation.
 - [x] Add automated dependency update checks gated by tests and container builds.
@@ -30,13 +30,13 @@
 - [x] Add multi-stage dependency graphs.
 - [x] Add authenticated worker registration and capability matching.
 - [x] Execute v2 portable CPU transcoding outside the API process.
-- [ ] Retire the legacy API's in-process transcoder after the whY-Tee-WebDL v2 migration.
+- [x] Retire the unversioned API's in-process transcoder after the whY-Tee-WebDL v2 migration.
 - [x] Add an RKMPP worker deployment and route stages by backend capability.
 - [x] Add standalone CPU/RK1 worker Compose deployments with minimal configuration and multi-host documentation.
 - [x] Replace shared worker authentication with individually revocable, identity-bound worker tokens.
 - [x] Replace permanent worker S3 credentials with short-lived signed downloads and uploads.
 - [x] Add detected decoder capabilities and no-attempt lease return for unsupported input codecs.
-- [ ] Validate the RKMPP worker end to end on an RK1 host.
+- [x] Validate the RKMPP worker end to end on an RK1 host.
 
 ## Phase 3: artifact pipelines
 

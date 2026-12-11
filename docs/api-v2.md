@@ -1,6 +1,8 @@
 # Media Engine API v2
 
-The v2 API is the target public contract. The legacy `/jobs` endpoints remain only as temporary migration scaffolding and carry no pre-v2 compatibility guarantee. Until the stable-v2 threshold in [development-policy.md](development-policy.md) is met, documented breaking changes are allowed when they simplify or strengthen the public design.
+The v2 API is the only public media-processing contract. Until the stable-v2 threshold in
+[development-policy.md](development-policy.md) is met, documented breaking changes are allowed when they simplify or
+strengthen the public design. Pipeline versions remain independently addressable inside this API.
 
 ## Authentication and ownership
 

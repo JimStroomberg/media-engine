@@ -85,10 +85,6 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *platform-environment
-      MEDIA_ENGINE_SELF_TEST_ON_STARTUP: "true"
-      MEDIA_ENGINE_INPUT_DIR: /data/input
-      MEDIA_ENGINE_WORK_DIR: /data/work
-      MEDIA_ENGINE_OUTPUT_DIR: /data/output
       MEDIA_ENGINE_TEMP_DIR: /tmp/media-engine
       MEDIA_ENGINE_ADMIN_USERNAME: ${MEDIA_ENGINE_ADMIN_USERNAME:?Set MEDIA_ENGINE_ADMIN_USERNAME}
       MEDIA_ENGINE_ADMIN_PASSWORD: ${MEDIA_ENGINE_ADMIN_PASSWORD:?Set MEDIA_ENGINE_ADMIN_PASSWORD}
@@ -104,7 +100,6 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       XAI_API_KEY: ${XAI_API_KEY:-}
     volumes:
-      - ./data:/data
       - media-scratch:/tmp/media-engine
     ports:
       - "${MEDIA_ENGINE_PORT:-8095}:8080"
@@ -164,7 +159,6 @@ services:
       MEDIA_ENGINE_SELF_TEST_ON_STARTUP: "true"
       MEDIA_ENGINE_REQUIRE_RK_ACCEL: "true"
       MEDIA_ENGINE_ALLOW_CPU_FALLBACK: "false"
-      MEDIA_ENGINE_INPUT_DIR: /worker/input
       MEDIA_ENGINE_WORK_DIR: /worker/work
       MEDIA_ENGINE_OUTPUT_DIR: /worker/output
       MEDIA_ENGINE_TEMP_DIR: /worker/temp

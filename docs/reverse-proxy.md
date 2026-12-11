@@ -2,7 +2,7 @@
 
 Media Engine should normally use two public HTTPS hostnames:
 
-- an API hostname for `/v2`, `/admin`, `/docs`, health checks, and temporary legacy endpoints;
+- an API hostname for `/v2`, `/admin`, `/docs`, and health checks;
 - an S3 hostname for short-lived signed artifact downloads.
 
 Do not place MinIO below a rewritten path such as `/s3/`. S3 Signature Version 4 covers the request host, path, and query

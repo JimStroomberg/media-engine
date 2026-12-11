@@ -35,14 +35,12 @@ RUN pip install --upgrade pip && pip install --upgrade .
 COPY alembic.ini ./alembic.ini
 COPY migrations ./migrations
 
-ENV MEDIA_ENGINE_DATA_ROOT=/data \
-    MEDIA_ENGINE_INPUT_DIR=/data/input \
-    MEDIA_ENGINE_OUTPUT_DIR=/data/output \
+ENV MEDIA_ENGINE_OUTPUT_DIR=/data/output \
     MEDIA_ENGINE_WORK_DIR=/data/work \
     MEDIA_ENGINE_TEMP_DIR=/tmp/media-engine \
     MEDIA_ENGINE_SELF_TEST_ON_STARTUP=true
 
-RUN mkdir -p /data/input /data/output /data/work /tmp/media-engine
+RUN mkdir -p /data/output /data/work /tmp/media-engine
 EXPOSE 8080
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

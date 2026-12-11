@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..config import get_settings
 from ..hardware import JETSON_DECODERS, gstreamer_feature_available, normalize_video_codec
-from ..models import CodecPreference, EncodingQuality, JobRequest, JobStatus, QualityTarget
+from ..models import CodecPreference, EncodingQuality, JobStatus, QualityTarget, TranscodeRequest
 from ..transcode.probe import MediaInfo, ProbeError, probe_media
 from ..transcode.profiles import QualityProfile, RateControl, choose_profile, resolve_rate_control
 
@@ -54,7 +54,7 @@ class TranscodeEngine:
         self.ffmpeg_decoders = self._query_ffmpeg_list("decoders")
         self.ffmpeg_encoders = self._query_ffmpeg_list("encoders")
 
-    async def process(self, record, request: JobRequest) -> TranscodeResult:
+    async def process(self, record, request: TranscodeRequest) -> TranscodeResult:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, self._process_sync, record, request)
 
@@ -64,7 +64,7 @@ class TranscodeEngine:
         info = self._probe(source_path)
         return normalize_video_codec(info.video.codec_name if info.video else None)
 
-    def _process_sync(self, record, request: JobRequest) -> TranscodeResult:
+    def _process_sync(self, record, request: TranscodeRequest) -> TranscodeResult:
         source_path = record.source_path
         job_id = record.job_id
         logger.info("Transcode started", extra={"job_id": job_id, "source_path": str(source_path)})
@@ -267,7 +267,7 @@ class TranscodeEngine:
             logger.error("Probe failed", extra={"error": str(exc)})
             raise
 
-    def _select_profile(self, info: MediaInfo, request: JobRequest) -> QualityProfile:
+    def _select_profile(self, info: MediaInfo, request: TranscodeRequest) -> QualityProfile:
         video = info.video
         if not video or not video.width or not video.height:
             raise RuntimeError("Unable to determine source resolution")
@@ -277,7 +277,7 @@ class TranscodeEngine:
         self,
         info: MediaInfo,
         profile: QualityProfile,
-        request: JobRequest,
+        request: TranscodeRequest,
     ) -> CodecPreference:
         if request.codec != CodecPreference.auto:
             return request.codec

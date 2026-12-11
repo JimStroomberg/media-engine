@@ -15,10 +15,10 @@ import aiofiles
 import httpx
 
 from . import __version__
-from .config import Settings, ensure_runtime_directories, get_settings
+from .config import Settings, ensure_worker_directories, get_settings
 from .domain.content import sha256_file
 from .hardware import detected_worker_capabilities, detected_worker_runtime
-from .models import CodecPreference, EncodingQuality, JobRequest, JobStatus, QualityTarget
+from .models import CodecPreference, EncodingQuality, JobStatus, QualityTarget, TranscodeRequest
 from .processors import LocalMediaProcessor, OpenAIMediaProcessor, ProducedArtifact, StageInputFile, XAIMediaProcessor
 from .processors.usage import ProviderUsageEvent, capture_provider_usage, mark_usage_outcome
 from .selftest import run_self_tests
@@ -387,7 +387,7 @@ class MediaWorker:
         output_dir: Path,
     ) -> ProducedArtifact:
         options = claim["options"]
-        request = JobRequest(
+        request = TranscodeRequest(
             quality=QualityTarget(options["quality"]),
             codec=CodecPreference(options["codec"]),
             quality_profile=EncodingQuality(options.get("quality_profile", EncodingQuality.balanced.value)),
@@ -534,7 +534,7 @@ class MediaWorker:
 
 async def async_main() -> None:
     settings = get_settings()
-    ensure_runtime_directories(settings)
+    ensure_worker_directories(settings)
     if settings.self_test_on_startup:
         await asyncio.to_thread(run_self_tests)
     worker = MediaWorker(settings)

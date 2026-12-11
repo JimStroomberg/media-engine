@@ -22,18 +22,11 @@ class Settings(BaseSettings):
     api_host: str = Field("0.0.0.0", description="Interface for the API server")
     api_port: int = Field(8080, description="Port for the API server")
 
-    data_root: Path = Field(Path("/data"), description="Base directory for stored assets")
-    input_dir: Path = Field(Path("/data/input"), description="Directory for uploaded assets")
     work_dir: Path = Field(Path("/data/work"), description="Scratch workspace for transcodes")
     output_dir: Path = Field(Path("/data/output"), description="Directory containing finished outputs")
     temp_dir: Path = Field(Path("/tmp/media-engine"), description="Temporary directory for probes")
 
-    max_queue_size: int = Field(50, description="Maximum number of queued jobs")
     max_upload_bytes: int | None = Field(None, description="Reject uploads larger than this many bytes")
-    job_retention_minutes: int = Field(120, description="How long to keep completed job metadata")
-
-    callback_timeout_seconds: int = Field(10, description="HTTP timeout for webhook callbacks")
-    callback_max_attempts: int = Field(3, description="Retries for webhook callbacks")
 
     self_test_on_startup: bool = Field(True, description="Run self-test pipeline when the app boots")
     allow_cpu_fallback: bool = Field(True, description="Permit CPU video transcode fallback when hardware fails")
@@ -175,7 +168,7 @@ class Settings(BaseSettings):
     xai_timeout_seconds: float = Field(600.0, ge=10.0, le=3600.0)
     xai_max_retries: int = Field(2, ge=0, le=10)
 
-    @field_validator("input_dir", "work_dir", "output_dir", mode="before")
+    @field_validator("work_dir", "output_dir", "temp_dir", mode="before")
     def _expand_path(cls, value: Path | str) -> Path:
         return Path(value).expanduser()
 
@@ -203,10 +196,15 @@ def get_settings() -> Settings:
     return Settings()
 
 
-def ensure_runtime_directories(settings: Settings) -> None:
-    """Create process-local directories only when an application process starts."""
+def ensure_control_plane_directories(settings: Settings) -> None:
+    """Create the upload scratch directory used by the control plane."""
 
-    settings.input_dir.mkdir(parents=True, exist_ok=True)
+    settings.temp_dir.mkdir(parents=True, exist_ok=True)
+
+
+def ensure_worker_directories(settings: Settings) -> None:
+    """Create process-local media directories used by worker processes."""
+
     settings.work_dir.mkdir(parents=True, exist_ok=True)
     settings.output_dir.mkdir(parents=True, exist_ok=True)
     settings.temp_dir.mkdir(parents=True, exist_ok=True)

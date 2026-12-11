@@ -76,6 +76,7 @@ def test_foundation_tables_are_registered() -> None:
     assert "run_reused" in Base.metadata.tables["job_requests"].columns
     assert "producer_stage_run_id" in Base.metadata.tables["artifacts"].columns
     assert "webhook_endpoint_id" in Base.metadata.tables["job_requests"].columns
+    assert "callback_url" not in Base.metadata.tables["job_requests"].columns
 
 
 def test_transcode_pipeline_is_server_versioned() -> None:
@@ -95,14 +96,13 @@ def test_transcode_pipeline_is_server_versioned() -> None:
     assert [item.name for item in list_pipelines()] == ["ai_prepare", "transcode", "understand"]
 
 
-def test_legacy_transcode_form_advertises_quality_profile() -> None:
-    openapi = app.openapi()
-    request_schema = openapi["components"]["schemas"]["Body_submit_job_jobs_post"]
+def test_openapi_has_no_unversioned_processing_routes() -> None:
+    paths = app.openapi()["paths"]
+    unversioned_paths = {path for path in paths if not path.startswith("/v2/")}
 
-    assert request_schema["properties"]["quality_profile"] == {
-        "$ref": "#/components/schemas/EncodingQuality",
-        "default": "balanced",
-    }
+    assert "/v2/assets" in paths
+    assert "/v2/jobs" in paths
+    assert unversioned_paths == {"/healthz", "/readyz"}
 
 
 def test_ai_prepare_pipeline_declares_a_durable_stage_graph() -> None:

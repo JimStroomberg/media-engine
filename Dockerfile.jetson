@@ -41,13 +41,11 @@ RUN pip install --upgrade pip \
 COPY app ./app
 RUN pip install --no-deps .
 
-ENV MEDIA_ENGINE_DATA_ROOT=/worker \
-    MEDIA_ENGINE_INPUT_DIR=/worker/input \
-    MEDIA_ENGINE_OUTPUT_DIR=/worker/output \
+ENV MEDIA_ENGINE_OUTPUT_DIR=/worker/output \
     MEDIA_ENGINE_WORK_DIR=/worker/work \
     MEDIA_ENGINE_TEMP_DIR=/worker/temp \
     MEDIA_ENGINE_SELF_TEST_ON_STARTUP=true
 
-RUN mkdir -p /worker/input /worker/output /worker/work /worker/temp /host/proc/device-tree /host/etc
+RUN mkdir -p /worker/output /worker/work /worker/temp /host/proc/device-tree /host/etc
 
 CMD ["python", "-m", "app.worker"]
