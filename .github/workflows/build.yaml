@@ -44,11 +44,7 @@ jobs:
         run: python -m pip install --upgrade pip '.[dev]'
 
       - name: Lint platform foundation
-        run: >-
-          ruff check
-          app/api app/config.py app/domain app/main.py app/maintenance.py app/models.py
-          app/persistence app/processors app/s3_init.py app/services app/storage app/worker.py
-          migrations tests
+        run: ruff check .
 
       - name: Run tests
         run: pytest -q
@@ -113,7 +109,7 @@ jobs:
           driver: cloud
           endpoint: "jimstro/builder1" # <user-or-org>/<builder-name> from Docker Hub
 
-      # --- Secret-free local Buildx path for pull requests and Dependabot ---
+      # --- Secret-free local Buildx path for pull requests ---
       - name: Set up QEMU (pull request)
         if: ${{ steps.ctx.outputs.can_publish != 'true' }}
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0

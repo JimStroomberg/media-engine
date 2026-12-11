@@ -2,6 +2,20 @@
 
 All notable Media Engine changes are documented here.
 
+## Unreleased
+
+### Added
+
+- `PATCH /v2/admin/clients/{client_id}` enables or disables a client project. Disabling a client immediately stops
+  all of its API keys from authenticating while preserving historical jobs and artifacts. The management dashboard
+  gains a matching Enable/Disable client control.
+
+### Changed
+
+- CI now lints the whole repository with `ruff check .` instead of a path subset, so every package is covered.
+- Dependabot has been removed at the maintainer's request; dependency and action-pin refreshes are now deliberate
+  manual changes described by the development policy.
+
 ## 0.6.1 - 2026-12-11
 
 ### Fixed

@@ -47,6 +47,12 @@ class AccessService:
     async def list_clients(self, session: AsyncSession) -> list[ClientProject]:
         return list(await session.scalars(select(ClientProject).order_by(ClientProject.name)))
 
+    async def set_client_enabled(self, session: AsyncSession, client: ClientProject, *, enabled: bool) -> ClientProject:
+        client.enabled = enabled
+        await session.commit()
+        await session.refresh(client)
+        return client
+
     async def create_api_key(
         self,
         session: AsyncSession,

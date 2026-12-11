@@ -115,6 +115,12 @@ class ClientCreateRequest(BaseModel):
     enabled: bool = True
 
 
+class ClientUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+
+
 class ClientResponse(BaseModel):
     client_id: uuid.UUID
     name: str
@@ -639,6 +645,19 @@ async def create_client(
         client = await AccessService().create_client(session, name=payload.name, enabled=payload.enabled)
     except ClientConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return client_response(client)
+
+
+@router.patch("/clients/{client_id}", response_model=ClientResponse)
+async def update_client(
+    client_id: uuid.UUID,
+    payload: ClientUpdateRequest,
+    session: AsyncSession = Depends(database_session),
+) -> ClientResponse:
+    client = await session.get(ClientProject, client_id)
+    if client is None:
+        raise HTTPException(status_code=404, detail="Client not found")
+    client = await AccessService().set_client_enabled(session, client, enabled=payload.enabled)
     return client_response(client)
 
 

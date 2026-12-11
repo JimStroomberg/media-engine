@@ -19,8 +19,10 @@ New work targets current stable language runtimes, databases, libraries, contain
 
 An older dependency is acceptable only for a concrete compatibility constraint. Record the exception next to the deployment or package that needs it, keep its scope narrow, and retain a test for that variant. The RK1 worker's Ubuntu 24.04 base is one such exception because its Rockchip multimedia packages are not published for Ubuntu 26.04.
 
-Dependency updates are automated weekly. GitHub Actions are pinned to immutable commit SHAs with readable release
-comments, while Dependabot keeps both application dependencies and action pins current. Pull requests must pass tests,
+Dependency updates are performed deliberately and manually: Jimmy has disabled Dependabot, so a maintainer runs a
+regular refresh (for example at release time), checking current upstream documentation and keeping the floor
+constraints current. GitHub Actions are pinned to immutable commit SHAs with readable release
+comments. Pull requests must pass tests,
 Compose validation, and secret-free multi-platform image builds before merging.
 
 ## Stable v2 threshold

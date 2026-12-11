@@ -74,6 +74,7 @@ The control plane and generic worker build on Ubuntu 26.04 LTS. The default Comp
 | `/v2/admin/workers/{id}/rotate-token` | POST | Replace and return a worker token once |
 | `/v2/admin/jobs` | GET | Filter job history and inspect stages, artifacts, usage, and errors |
 | `/v2/admin/clients` | GET/POST | Manage API client projects |
+| `/v2/admin/clients/{id}` | PATCH | Enable or disable a client project; disabling immediately stops its API keys from authenticating |
 | `/v2/admin/clients/{id}/api-keys` | GET/POST | List or create scoped client API keys |
 | `/v2/admin/api-keys/{id}` | DELETE | Revoke a client API key |
 | `/v2/admin/clients/{id}/webhook-endpoints` | GET/POST | List or register client webhook destinations |

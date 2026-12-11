@@ -151,6 +151,13 @@ def test_management_observability_contract_is_in_openapi() -> None:
     assert "/v2/internal/stages/{stage_id}/artifacts/prepare-upload" in paths
     assert "/v2/admin/jobs" in paths
     assert "/v2/admin/jobs/{job_id}" in paths
+    assert "/v2/admin/clients" in paths
+    assert "post" in paths["/v2/admin/clients"]
+    assert "/v2/admin/clients/{client_id}" in paths
+    assert "patch" in paths["/v2/admin/clients/{client_id}"]
+    assert "/v2/admin/clients/{client_id}/api-keys" in paths
+    assert "/v2/admin/api-keys/{api_key_id}" in paths
+    assert "delete" in paths["/v2/admin/api-keys/{api_key_id}"]
 
 
 def test_provider_usage_is_captured_before_later_stage_outcome() -> None:

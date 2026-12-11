@@ -452,9 +452,23 @@ async function loadClientDetail(clientId) {
   const client = state.clients.find((item) => item.client_id === clientId);
   const keys = await api(`/v2/admin/clients/${clientId}/api-keys`);
   $("#client-detail").className = "client-detail";
-  $("#client-detail").innerHTML = `<div class="client-detail-head"><div><p class="eyebrow">${escapeHtml(truncateId(clientId))}</p><h2>${escapeHtml(client?.name || "Client")}</h2></div><button class="button primary small" id="create-key-button">Create API key</button></div>
+  $("#client-detail").innerHTML = `<div class="client-detail-head"><div><p class="eyebrow">${escapeHtml(truncateId(clientId))}</p><h2>${escapeHtml(client?.name || "Client")}</h2></div><div class="card-actions">${client?.enabled === false ? `<button class="button secondary small" data-client-action="enable" data-id="${clientId}">Enable client</button>` : `<button class="button danger small" data-client-action="disable" data-id="${clientId}">Disable client</button>`}<button class="button primary small" id="create-key-button">Create API key</button></div></div>
     <div class="key-list">${keys.length ? keys.map((key) => `<div class="key-item"><div><strong>${escapeHtml(key.name)} · me_${escapeHtml(key.key_prefix)}_…</strong><small>${escapeHtml(key.scopes.join(" · "))} · ${key.revoked_at ? `revoked ${relativeTime(key.revoked_at)}` : key.last_used_at ? `used ${relativeTime(key.last_used_at)}` : "never used"}</small></div>${key.revoked_at ? statusBadge("disabled") : `<button class="button danger small" data-revoke-key="${key.api_key_id}">Revoke</button>`}</div>`).join("") : emptyState("No API keys", "Create a scoped key for this product integration.")}</div>`;
   $("#create-key-button")?.addEventListener("click", () => apiKeyForm(client));
+}
+
+async function clientAction(action, id) {
+  const client = state.clients.find((item) => item.client_id === id);
+  if (!client) return;
+  if (action === "disable") {
+    if (!confirm(`Disable ${client.name}? All of its API keys stop authenticating immediately; historical jobs and artifacts are preserved.`)) return;
+    await api(`/v2/admin/clients/${id}`, { method: "PATCH", body: { enabled: false } });
+    toast("Client disabled; its API keys no longer authenticate");
+  } else if (action === "enable") {
+    await api(`/v2/admin/clients/${id}`, { method: "PATCH", body: { enabled: true } });
+    toast("Client enabled");
+  }
+  await loadClients();
 }
 
 function clientForm() {
@@ -666,6 +680,12 @@ document.addEventListener("click", async (event) => {
   if (jobButton) return showJobDetail(jobButton.dataset.jobId);
   const clientButton = event.target.closest("[data-client-id]");
   if (clientButton) return loadClientDetail(clientButton.dataset.clientId).catch((error) => toast(error.message, "error"));
+  const clientActionButton = event.target.closest("[data-client-action]");
+  if (clientActionButton) {
+    try { await clientAction(clientActionButton.dataset.clientAction, clientActionButton.dataset.id); }
+    catch (error) { toast(error.message, "error"); }
+    return;
+  }
   const revokeButton = event.target.closest("[data-revoke-key]");
   if (revokeButton) {
     if (!confirm("Revoke this API key? Existing integrations using it will stop immediately.")) return;
